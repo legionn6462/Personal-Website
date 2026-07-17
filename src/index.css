@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+
+/* Theme is driven by a `dark` class on <html>, toggled from React state. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Palette. Dark is the default identity: GitHub-dark ink (#0d1117) with a single
+  cold accent (#1f6fed). Light is a cool paper, not warm cream — it keeps the
+  same instrument-panel temperature as the dark theme rather than switching moods.
+*/
+:root {
+  --c-bg: #ffffff;
+  --c-surface: #f6f8fa;
+  --c-ink: #1c2128;
+  --c-muted: #59636e;
+  --c-line: #d8dee4;
+  --c-accent: #1f6fed;
+  --c-accent-soft: rgba(31, 111, 237, 0.1);
+  /*
+    The filled-button surface, deliberately the same #1f6fed in both themes.
+    --c-accent lightens in dark mode so accent *text* stays legible on the dark
+    background; a filled surface has the opposite need. Holding the surface at
+    the true brand blue keeps white button text at 4.6:1 (AA) in both themes —
+    on dark mode's lighter #4c8bf5, white text measures only 3.3:1.
+  */
+  --c-accent-surface: #1f6fed;
+
+  /* The canvas reads these; rgb triplets so it can composite its own alpha. */
+  --canvas-line: 31, 111, 237;
+  --canvas-node: 89, 99, 110;
+  --canvas-grid: 140, 149, 159;
+  --canvas-line-alpha: 0.55;
+  --canvas-node-alpha: 0.45;
+  --canvas-grid-alpha: 0.16;
+}
+
+.dark {
+  --c-bg: #0d1117;
+  --c-surface: #131922;
+  --c-ink: #e6edf3;
+  --c-muted: #8b949e;
+  --c-line: #21262d;
+  --c-accent: #4c8bf5;
+  --c-accent-soft: rgba(31, 111, 237, 0.16);
+  --c-accent-surface: #1f6fed;
+
+  --canvas-line: 76, 139, 245;
+  --canvas-node: 139, 148, 158;
+  --canvas-grid: 139, 148, 158;
+  --canvas-line-alpha: 0.75;
+  --canvas-node-alpha: 0.55;
+  --canvas-grid-alpha: 0.1;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-surface: var(--c-accent-surface);
+
+  /*
+    IBM Plex Sans carries the body and display type. The label voice — eyebrows,
+    tags, field labels, the nav monogram, the canvas readout — is Instrument
+    Serif: a high-contrast editorial serif set in mixed case. It is deliberately
+    the opposite of the small tracked-caps monospace "code label" that reads as a
+    generated-portfolio default, and there is no monospace left on the site.
+  */
+  --font-sans:
+    'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+}
+
+@layer base {
+  html {
+    /* Views swap in place; the page itself never scrolls sideways. */
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /*
+    Font smoothing is per-theme, not global. Light text on a dark background
+    blooms and reads a weight heavier, so dark mode gets antialiased to thin it
+    back. Dark text on light needs the opposite: subpixel rendering keeps the
+    stems crisp. Applying antialiased to both — the usual default — is what
+    makes a light theme look like an inverted dark one rather than its own
+    design.
+  */
+  .dark body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* One focus treatment for the whole site: a sharp accent ring, never removed. */
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 3px;
+    border-radius: 1px;
+  }
+
+  ::selection {
+    background: var(--c-accent);
+    color: #ffffff;
+  }
+}
+
+@layer utilities {
+  /*
+    One interaction curve for the whole site. Every hover/focus state uses
+    .transition-ui so nothing falls back to Tailwind's default 150ms
+    cubic-bezier(0.4,0,0.2,1); the easing is the same expo-out the Framer
+    variants use in lib/motion.ts, so CSS states and JS motion share a feel.
+    .transition-ui-slow is the single deliberate exception: a rule that draws
+    across a card wants to read as a stroke, not a snap.
+  */
+  .transition-ui {
+    transition-property: color, background-color, border-color, opacity,
+      transform, box-shadow;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .transition-ui-slow {
+    transition-property: color, background-color, border-color, opacity,
+      transform, box-shadow;
+    transition-duration: 320ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /*
+    Hover for filled buttons: a black wash over the surface only, leaving the
+    label at full strength. The obvious alternatives both misbehave —
+    `opacity-90` fades the label along with the surface, and `bg-accent/90`
+    blends toward the page background, which *lightens* the blue on the light
+    theme and drops white-on-accent to 3.9:1. A wash darkens identically in
+    both themes and holds the label at 5.6:1.
+  */
+  .hover-darken:hover {
+    box-shadow: inset 0 0 0 100px rgb(0 0 0 / 0.12);
+  }
+
+  /*
+    The label voice: eyebrows, tags, field labels — anything set apart from body
+    and display type. An editorial serif in mixed case; the small size and slight
+    tracking keep it as a quiet label rather than running headline. Instrument
+    Serif is a display face and turns thin below ~13px, so this is the floor.
+  */
+  .label {
+    font-family: var(--font-serif);
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
+  }
+
+  /*
+    Hero display setting: tight leading and negative tracking, which large
+    sizes need and Plex Sans does not apply on its own. No font-optical-sizing
+    here — that axis existed for Inter's variable opsz; Plex ships static
+    weights, so the property would be inert.
+  */
+  .display {
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-line) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
